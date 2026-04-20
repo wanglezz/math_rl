@@ -1,0 +1,35 @@
+[project]
+name = "math-rl"
+version = "0.1.0"
+description = "GRPO-based reinforcement learning for mathematical reasoning on 7B models"
+readme = "README.md"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "torch==2.1.2",
+    "torchvision==0.16.2",
+    "transformers>=4.40.0,<4.46.0",
+    "accelerate>=0.30.0,<0.35.0",
+    "deepspeed>=0.14.0,<0.15.0",
+    "datasets>=2.19.0,<2.22.0",
+    "pyarrow>=17.0,<18.0",
+    "wandb>=0.17.0,<0.19.0",
+    "scipy",
+    "numpy<2.0",
+    "tqdm",
+    "matplotlib",
+    "sympy",
+    "peft>=0.11.0",
+    "sentencepiece",
+    "protobuf",
+    "tiktoken",
+]
+
+[tool.uv]
+[[tool.uv.index]]
+name = "pytorch-cu118"
+url = "https://download.pytorch.org/whl/cu118"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu118" }
+torchvision = { index = "pytorch-cu118" }

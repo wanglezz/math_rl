@@ -1,0 +1,86 @@
+# GRPO Training Configuration
+# Hardware: 4x V100 32GB, CUDA 11.8
+
+# ============ Model ============
+model:
+  base_model: "./models/qwen-math-7b"
+  sft_checkpoint: "./outputs/sft_baseline/final"
+  tokenizer: null  # same as model path if null
+
+# ============ GRPO ============
+grpo:
+  group_size: 8           # G: number of samples per question
+  clip_eps: 0.2           # PPO clip epsilon
+  kl_coef: 0.04           # KL divergence penalty coefficient
+  kl_target: null         # adaptive KL target (null = fixed kl_coef)
+  entropy_coef: 0.01      # entropy bonus coefficient
+
+# ============ Reward ============
+reward:
+  outcome_weight: 1.0       # correct/incorrect reward
+  format_weight: 0.1        # think tag + boxed format
+  consistency_weight: 0.1   # multi-path step consistency
+  # consistency reward requires group_size >= 4
+  consistency_agreement_threshold: 0.6
+
+# ============ Curriculum ============
+curriculum:
+  enabled: true
+  warmup_steps: 200           # phase 1: easy problems only (level 1-3)
+  passrate_lower: 0.2         # phase 2: filter problems by pass rate
+  passrate_upper: 0.8
+  ema_alpha: 0.3              # EMA smoothing for pass rate tracking
+  include_gsm8k_in_warmup: true
+
+# ============ Training ============
+training:
+  total_steps: 3000
+  per_device_batch_size: 1    # problems per GPU per step
+  gradient_accumulation_steps: 4
+  learning_rate: 5.0e-7
+  weight_decay: 0.01
+  warmup_steps: 50
+  lr_scheduler: "cosine"
+  max_grad_norm: 1.0
+  max_response_tokens: 2048
+  seed: 42
+
+# ============ Self-Distillation ============
+self_distill:
+  enabled: true
+  num_iterations: 3
+  samples_per_problem: 16       # sample this many for collecting trajectories
+  sft_epochs_per_iter: 1
+  sft_lr: 1.0e-6
+  keep_shortest_correct: true   # keep the shortest correct trajectory
+
+# ============ Evaluation ============
+evaluation:
+  eval_every_steps: 500
+  benchmarks:
+    - name: "GSM8K"
+      path: "./data/gsm8k_test"
+      pass_n: [1, 8]
+    - name: "MATH"
+      path: "./data/math_test"
+      pass_n: [1, 8]
+    - name: "MATH-L5"
+      path: "./data/math_test"
+      filter_level: "Level 5"
+      pass_n: [1, 8]
+  temperature: 0.7
+  top_p: 0.95
+  greedy_for_pass1: true
+
+# ============ Logging ============
+logging:
+  project_name: "math-rl-grpo"
+  use_wandb: true
+  log_every_steps: 10
+  save_every_steps: 500
+  output_dir: "./outputs/grpo"
+
+# ============ DeepSpeed ============
+deepspeed:
+  config_path: "./configs/ds_z3_config.json"
+  num_gpus: 4
